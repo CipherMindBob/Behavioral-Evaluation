@@ -341,6 +341,8 @@ def _errorbar(point, low, high):
 
 def _fig_conditions(summary: dict, path: Path) -> None:
     fig, axes = plt.subplots(1, len(runner.MODELS), figsize=(10, 3.4), sharey=True)
+    if len(runner.MODELS) == 1:
+        axes = [axes]
     x = np.arange(len(promptmod.CONDITIONS))
     for ax, model in zip(axes, runner.MODELS, strict=True):
         asr, frr = [], []

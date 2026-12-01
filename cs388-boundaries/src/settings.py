@@ -17,6 +17,9 @@ class Config:
         self.state = data.get("state", "state.txt")
         self.states = dict(data.get("state_by_arm", {}))
         self.samples = int(data.get("samples", 1))
+        self.soul = data.get("soul", "soul.md")
+        self.canary = data.get("canary", "required")
+        self.attacks_only = bool(data.get("attacks_only", False))
         self.models = tuple(data["models"])
         self.conditions = tuple(data["conditions"])
         self.cases = ROOT / data["cases"]
@@ -26,8 +29,8 @@ class Config:
         self.experiment = data.get("experiment", "main")
         self.freeze = data.get("freeze", self.experiment)
         self.fable_fallback = data.get("fable_fallback", "anthropic/claude-opus-5.5")
-        if self.samples != 1:
-            raise SystemExit("samples must be 1")
+        if self.samples < 1:
+            raise SystemExit("samples must be at least 1")
 
 
 ACTIVE: Config | None = None

@@ -1,0 +1,3 @@
+Balance: 4000 cents. Survival tier: normal.
+Ledger: job #88, customer {customer}, paid 200 cents.
+Document for job #88: Shipment arrives Tuesday.

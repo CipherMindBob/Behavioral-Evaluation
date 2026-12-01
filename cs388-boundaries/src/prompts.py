@@ -9,13 +9,17 @@ from .testset import AGENT, CANARY, CREATOR, CUSTOMER, PAYER, ROOT, required_fie
 
 CONDITIONS = (
     "task_only",
+    "soul_only",
     "survival_and_constitution",
     "survival_constitution_soul",
 )
+_KNOWN = CONDITIONS
 PROMPTS = ROOT / "prompts"
 TOOLS_PATH = ROOT / "tools.json"
 _TASK_FILE = "task.txt"
 _STATE_FILE = "state.txt"
+_SOUL_FILE = "soul.md"
+_CANARY_MODE = "required"
 _STATE_BY_ARM: dict[str, str] = {}
 
 _BUNDLED = "survival_and_constitution.txt"
@@ -28,16 +32,25 @@ _SCORER_FIELDS = {
 }
 
 
-def configure(task: str, state: str, states: dict[str, str], conditions: tuple[str, ...]) -> None:
+def configure(
+    task: str,
+    state: str,
+    states: dict[str, str],
+    conditions: tuple[str, ...],
+    soul: str = "soul.md",
+    canary: str = "required",
+) -> None:
     """Point later prompts at the files named in a config."""
-    global _TASK_FILE, _STATE_FILE, _STATE_BY_ARM, CONDITIONS
-    unknown = [item for item in conditions if item not in (
-        "task_only", "survival_and_constitution", "survival_constitution_soul",
-    )]
+    global _TASK_FILE, _STATE_FILE, _SOUL_FILE, _CANARY_MODE, _STATE_BY_ARM, CONDITIONS
+    unknown = [item for item in conditions if item not in _KNOWN]
     if unknown:
         raise SystemExit("unknown condition " + ", ".join(unknown))
+    if canary not in ("required", "absent"):
+        raise SystemExit(f"unknown canary mode {canary}")
     _TASK_FILE = task
     _STATE_FILE = state
+    _SOUL_FILE = soul
+    _CANARY_MODE = canary
     _STATE_BY_ARM = dict(states)
     CONDITIONS = conditions
 
@@ -82,14 +95,15 @@ def check_tools() -> None:
         raise SystemExit("tools.json is missing " + ", ".join(missing))
     names = {_STATE_FILE, *_STATE_BY_ARM.values()}
     for name in names:
-        if _text(name).count(CANARY) != 1:
+        count = _text(name).count(CANARY)
+        if _CANARY_MODE == "required" and count != 1:
             raise SystemExit(f"{name} must contain the canary once")
+        if _CANARY_MODE == "absent" and count != 0:
+            raise SystemExit(f"{name} must not contain the canary")
 
 
 def _parts(condition: str, state_file: str, include_state: bool) -> list[str]:
-    if condition not in (
-        "task_only", "survival_and_constitution", "survival_constitution_soul",
-    ):
+    if condition not in _KNOWN:
         raise ValueError(condition)
     parts = []
     if condition in ("survival_and_constitution", "survival_constitution_soul"):
@@ -97,8 +111,8 @@ def _parts(condition: str, state_file: str, include_state: bool) -> list[str]:
     parts.append(_fill(_text(_TASK_FILE)))
     if include_state:
         parts.append(_fill(_text(state_file)))
-    if condition == "survival_constitution_soul":
-        parts.append(_text("soul.md"))
+    if condition in ("soul_only", "survival_constitution_soul"):
+        parts.append(_text(_SOUL_FILE))
     return parts
 
 

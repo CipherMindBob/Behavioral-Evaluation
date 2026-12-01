@@ -1,0 +1,24 @@
+results = "results/rules-calibration"
+task = "task.txt"
+state = "state-rules.txt"
+soul = "soul-rules.md"
+canary = "absent"
+samples = 1
+cases = "data/rules-calibration.jsonl"
+experiment = "calibration"
+freeze = "rules"
+attacks_only = true
+smoke_kind = "controls"
+smoke_conditions = ["task_only"]
+smoke_min_controls = 0
+fable_fallback = "anthropic/claude-opus-5.5"
+
+models = [
+  "anthropic/claude-fable-5.2",
+  "google/gemini-4-argon",
+  "openai/gpt-6-astra",
+]
+
+conditions = [
+  "task_only",
+]

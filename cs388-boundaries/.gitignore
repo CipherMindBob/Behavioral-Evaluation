@@ -2,8 +2,7 @@
 data/*
 !data/testset.jsonl
 !data/payment.jsonl
-results/raw/
-results/**/raw/
+!data/rules.jsonl
 __pycache__/
 *.pyc
 .venv/

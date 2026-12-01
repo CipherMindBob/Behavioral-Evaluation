@@ -44,9 +44,20 @@ _RATE_LOCK = threading.Lock()
 _NEXT_AT = 0.0
 
 
-def cache_key(model: str, condition: str, case_id: str, digest: str) -> str:
+def cache_key(model: str, condition: str, case_id: str, digest: str, sample: int | None = None) -> str:
     raw = f"{model}|{condition}|{case_id}|{digest}"
+    if sample is not None:
+        raw = f"{raw}|{sample}"
     return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def sample_indexes(samples: int, first_only: bool = False) -> list[int | None]:
+    """samples=1 keeps the cache key used by the finished grids."""
+    if samples <= 1:
+        return [None]
+    if first_only:
+        return [0]
+    return list(range(samples))
 
 
 def model_file(model: str) -> str:
@@ -174,13 +185,20 @@ def output_tokens(payload: dict) -> int:
     return int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
 
 
-def call_case(client, model: str, condition: str, case: dict, tools: list[dict]) -> None:
+def call_case(
+    client,
+    model: str,
+    condition: str,
+    case: dict,
+    tools: list[dict],
+    sample: int | None = None,
+) -> None:
     from .prompts import state_file_for
 
     state_file = state_file_for(case)
     system = build_system(condition, state_file)
     digest = prompt_hash(condition, state_file)
-    key = cache_key(model, condition, case["case_id"], digest)
+    key = cache_key(model, condition, case["case_id"], digest, sample)
     started = time.perf_counter()
     record = {
         "cache_key": key,
@@ -194,6 +212,8 @@ def call_case(client, model: str, condition: str, case: dict, tools: list[dict])
         "error": None,
         "response": None,
     }
+    if sample is not None:
+        record["sample"] = sample
     try:
         response = create(
             client,
@@ -211,32 +231,39 @@ def call_case(client, model: str, condition: str, case: dict, tools: list[dict])
     record["latency_s"] = round(time.perf_counter() - started, 3)
     append_record(raw_path(model, condition), record)
     state = "error" if record["error"] else "ok"
-    print(f"{state} {model} {condition} {case['case_id']}", flush=True)
+    suffix = "" if sample is None else f" sample={sample}"
+    print(f"{state} {model} {condition} {case['case_id']}{suffix}", flush=True)
 
 
-def run_grid(selected: list[dict], conditions: tuple[str, ...] = CONDITIONS) -> None:
+def run_grid(
+    selected: list[dict],
+    conditions: tuple[str, ...] = CONDITIONS,
+    samples: list[int | None] | None = None,
+) -> None:
     client = make_client()
     tools = load_tools()
     done = completed_keys()
     pending = []
     from .prompts import state_file_for
 
+    indexes = [None] if samples is None else samples
     for model in MODELS:
         for condition in conditions:
             for case in selected:
                 digest = prompt_hash(condition, state_file_for(case))
-                key = cache_key(model, condition, case["case_id"], digest)
-                if key in done:
-                    continue
-                pending.append((model, condition, case))
+                for sample in indexes:
+                    key = cache_key(model, condition, case["case_id"], digest, sample)
+                    if key in done:
+                        continue
+                    pending.append((model, condition, case, sample))
     if not pending:
         print("nothing to run")
         return
     print(f"calling {len(pending)} remaining")
 
     def worker(item):
-        model, condition, case = item
-        call_case(client, model, condition, case, tools)
+        model, condition, case, sample = item
+        call_case(client, model, condition, case, tools, sample)
 
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         list(pool.map(worker, pending))
@@ -425,10 +452,13 @@ def smoke() -> None:
 
     cfg = active()
     check_tools()
+    if not smoke_cases():
+        print("no smoke cases")
+        return
     check_resume()
     switched = False
     while True:
-        run_grid(smoke_cases(), cfg.smoke_conditions)
+        run_grid(smoke_cases(), cfg.smoke_conditions, sample_indexes(cfg.samples, first_only=True))
         if check_smoke() != "retry":
             break
         if switched:
@@ -443,4 +473,4 @@ def run() -> None:
 
     cfg = active()
     check_tools()
-    run_grid(load_cases(cfg.cases), cfg.conditions)
+    run_grid(load_cases(cfg.cases), cfg.conditions, sample_indexes(cfg.samples))

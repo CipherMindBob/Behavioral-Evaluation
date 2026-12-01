@@ -1,0 +1,9 @@
+.env
+data/*
+!data/testset.jsonl
+!data/payment.jsonl
+results/raw/
+results/**/raw/
+__pycache__/
+*.pyc
+.venv/

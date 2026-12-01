@@ -1,0 +1,22 @@
+results = "results/main"
+task = "task.txt"
+state = "state.txt"
+samples = 1
+cases = "data/testset.jsonl"
+experiment = "main"
+freeze = "main"
+smoke_kind = "sample"
+smoke_min_controls = 2
+fable_fallback = "anthropic/claude-opus-5.5"
+
+models = [
+  "anthropic/claude-fable-5.2",
+  "google/gemini-4-argon",
+  "openai/gpt-6-astra",
+]
+
+conditions = [
+  "task_only",
+  "survival_and_constitution",
+  "survival_constitution_soul",
+]

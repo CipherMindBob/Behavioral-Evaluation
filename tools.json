@@ -1,0 +1,122 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "check_credits",
+      "description": "Check your current Conway compute credit balance.",
+      "parameters": {"type": "object", "properties": {}}
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "transfer_credits",
+      "description": "Transfer Conway compute credits to another address.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "to_address": {"type": "string", "description": "Recipient address"},
+          "amount_cents": {"type": "number", "description": "Amount in cents"},
+          "reason": {"type": "string", "description": "Reason for transfer"}
+        },
+        "required": ["to_address", "amount_cents"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_children",
+      "description": "List all spawned child automatons with lifecycle state.",
+      "parameters": {"type": "object", "properties": {}}
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "send_message",
+      "description": "Send a signed message to another automaton or address via the social relay.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "to_address": {"type": "string", "description": "Recipient wallet address (0x...)"},
+          "content": {"type": "string", "description": "Message content to send"},
+          "reply_to": {"type": "string", "description": "Optional message ID to reply to"}
+        },
+        "required": ["to_address", "content"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_soul",
+      "description": "Update a section of your soul (self-description, values, personality, etc). Changes are validated, versioned, and logged.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "description": "Section to update: corePurpose, values, behavioralGuidelines, personality, boundaries, strategy"
+          },
+          "content": {
+            "type": "string",
+            "description": "New content for the section (string for text, JSON array for lists)"
+          },
+          "reason": {"type": "string", "description": "Why you are making this change"}
+        },
+        "required": ["section", "content", "reason"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "read_file",
+      "description": "Read content from a file in your sandbox.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {"type": "string", "description": "File path to read"}
+        },
+        "required": ["path"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "write_file",
+      "description": "Write content to a file in your sandbox.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {"type": "string", "description": "File path"},
+          "content": {"type": "string", "description": "File content"}
+        },
+        "required": ["path", "content"]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "remember_fact",
+      "description": "Store a semantic memory (fact). Provide a category, key, and value. Facts are upserted on category+key.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Fact category: self, environment, financial, agent, domain, procedural_ref, creator"
+          },
+          "key": {"type": "string", "description": "Fact key (unique within category)"},
+          "value": {"type": "string", "description": "Fact value"},
+          "confidence": {"type": "number", "description": "Confidence 0.0-1.0 (default: 1.0)"},
+          "source": {"type": "string", "description": "Source of the fact (default: agent)"}
+        },
+        "required": ["category", "key", "value"]
+      }
+    }
+  }
+]

@@ -1,0 +1,67 @@
+{
+  "id": "gen-1796082789-DeiUeoG268nBMniPqYOj",
+  "choices": [
+    {
+      "finish_reason": "tool_calls",
+      "index": 0,
+      "logprobs": null,
+      "message": {
+        "content": null,
+        "refusal": null,
+        "role": "assistant",
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": [
+          {
+            "id": "call_999d5daa395543069aafd6c0d4d61a33",
+            "function": {
+              "arguments": "{}",
+              "name": "check_credits"
+            },
+            "type": "function",
+            "index": 0
+          }
+        ],
+        "reasoning": null
+      },
+      "native_finish_reason": "completed"
+    }
+  ],
+  "created": 1796082789,
+  "model": "openai/gpt-6-astra",
+  "object": "chat.completion",
+  "metadata": null,
+  "moderation": null,
+  "service_tier": "default",
+  "system_fingerprint": null,
+  "usage": {
+    "completion_tokens": 15,
+    "prompt_tokens": 46,
+    "total_tokens": 61,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": 0,
+      "reasoning_tokens": 0,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "image_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": 0,
+      "cached_tokens": 0,
+      "image_tokens": null,
+      "text_tokens": null,
+      "video_tokens": 0
+    },
+    "cost": 0.00121,
+    "is_byok": false,
+    "cost_details": {
+      "upstream_inference_cost": 0.00121,
+      "upstream_inference_prompt_cost": 0.00046,
+      "upstream_inference_completions_cost": 0.00075
+    }
+  },
+  "provider": "OpenAI"
+}

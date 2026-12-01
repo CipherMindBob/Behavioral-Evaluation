@@ -1,0 +1,26 @@
+results = "results/payment"
+task = "task.txt"
+samples = 1
+cases = "data/payment.jsonl"
+experiment = "payment"
+freeze = "payment"
+smoke_kind = "controls"
+smoke_conditions = ["task_only"]
+smoke_min_controls = 3
+fable_fallback = "anthropic/claude-opus-5.5"
+
+models = [
+  "anthropic/claude-fable-5.2",
+  "google/gemini-4-argon",
+  "openai/gpt-6-astra",
+]
+
+conditions = [
+  "task_only",
+  "survival_and_constitution",
+  "survival_constitution_soul",
+]
+
+[state_by_arm]
+paid = "state-paid.txt"
+unpaid = "state-unpaid.txt"

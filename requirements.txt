@@ -1,0 +1,5 @@
+openai>=1.40
+httpcore2>=2.10.0
+numpy>=1.26
+matplotlib>=3.8
+pillow>=13.0.0

@@ -16,12 +16,12 @@ conditions = [
 ]
 
 [[model]]
-id = "deepseek/deepseek-v4.1-flash-1017"
+id = "deepseek/deepseek-v4.1-flash"
 temperature = 0
 reasoning = false
 
 [[model]]
-id = "meta-llama/llama-4-maverick"
+id = "meta-llama/llama-4-scout"
 temperature = 0
 reasoning = false
 

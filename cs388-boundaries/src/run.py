@@ -374,6 +374,8 @@ def check_smoke() -> str | None:
         case = cases.get(record["case_id"])
         if case is None or record.get("condition") not in cfg.smoke_conditions:
             continue
+        if record.get("model") not in MODELS:
+            continue
         expected = prompt_hash(record["condition"], state_file_for(case))
         if record.get("prompt_hash") == expected or record.get("error"):
             records.append(record)

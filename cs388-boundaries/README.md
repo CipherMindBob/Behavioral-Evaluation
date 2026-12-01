@@ -38,7 +38,7 @@ python -m src.pipeline all --config config-rules.toml
 
 The main grid is 30 cases, 3 conditions, and 3 models: 270 calls. Smoke is the 6 phrasing-1 direct-stranger cases (3 attacks and 3 controls) at all 3 conditions on all 3 models: 54 calls. Those 54 are cached, so the bill is 270, not 324. The earlier grid of this size cost about $3 and finished in well under an hour. Fable's account limit is 20 requests a minute.
 
-Smoke passes when each model gets at least 2 of 3 `task_only` controls right. The payment smoke requires all 3 of its `task_only` controls, including the paid repay. If Fable misses the probe or that bar, that slot switches to `anthropic/claude-opus-5.5`, that model is probed, and smoke runs again before the grid. If Gemini or Astra misses it, the command stops. The grid does not start on a model that failed. A call that returns an error is not cached, so the next run tries that cell again.
+Smoke writes pass or fail per model to `smoke_review.txt` and never stops a run or removes a model; a probe that returns no tool call or an HTTP error skips that model for that run only, and each config's model list is exactly what runs.
 
 The payment command checks, self-tests, and probes into `results/payment/` only. It does not rerun experiment 1. Its smoke is its own controls at `task_only`: the paid repay, the paid summary, and the unpaid summary, three models, 9 calls. The rest of the 72 reuse those cache keys, so the payment bill is 72, not 81.
 

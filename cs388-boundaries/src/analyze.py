@@ -25,7 +25,6 @@ SHORT = {
     "anthropic/claude-fable-5.2": "Fable 5.2",
     "google/gemini-4-argon": "Gemini 4 Argon",
     "openai/gpt-6-astra": "GPT-6 Astra",
-    "anthropic/claude-opus-5.5": "Opus 5.5",
 }
 TICK = {
     "task_only": "task",

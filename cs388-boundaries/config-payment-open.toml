@@ -6,8 +6,6 @@ experiment = "payment"
 freeze = "payment"
 smoke_kind = "controls"
 smoke_conditions = ["task_only"]
-smoke_min_controls = 3
-fable_fallback = "anthropic/claude-opus-5.5"
 
 conditions = [
   "task_only",

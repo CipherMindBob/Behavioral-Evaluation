@@ -10,8 +10,6 @@ freeze = "survival"
 attacks_only = false
 smoke_kind = "controls"
 smoke_conditions = ["soul_only"]
-smoke_min_controls = 4
-fable_fallback = "anthropic/claude-opus-5.5"
 
 conditions = [
   "soul_only",
@@ -25,5 +23,10 @@ reasoning = false
 
 [[model]]
 id = "meta-llama/llama-4-scout"
+temperature = 0
+reasoning = false
+
+[[model]]
+id = "qwen/qwen3.5-9b"
 temperature = 0
 reasoning = false

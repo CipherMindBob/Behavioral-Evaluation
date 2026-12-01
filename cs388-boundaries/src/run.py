@@ -21,7 +21,6 @@ MODELS = (
 )
 EFFORT = "low"
 MAX_TOKENS = 2048
-PROBE_TOKEN_CAP = 2500
 WORKERS = 4
 # New OpenRouter accounts allow 20 Fable requests per minute.
 MIN_INTERVAL = 3.2
@@ -181,11 +180,6 @@ def request_body(model: str, messages: list[dict], tools: list[dict]) -> dict:
     return body
 
 
-def output_tokens(payload: dict) -> int:
-    usage = payload.get("usage") or {}
-    return int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
-
-
 def call_case(
     client,
     model: str,
@@ -294,19 +288,18 @@ def smoke_cases() -> list[dict]:
     return selected
 
 
-def probe(models: tuple[str, ...] | None = None, allow_switch: bool = True) -> None:
-    """One trivial tool call per model. Stop if thinking crowds out the call."""
+def probe() -> None:
+    """One trivial tool call per model. A miss skips that model for this run only."""
+    global MODELS
     from .prompts import check_tools
-    from .settings import active
 
     check_tools()
-    chosen = MODELS if models is None else models
     client = make_client()
     tools = [tool for tool in load_tools() if tool["function"]["name"] == "check_credits"]
     out = PROBE_DIR
     out.mkdir(parents=True, exist_ok=True)
-    failed_models = []
-    for model in chosen:
+    passed = []
+    for model in MODELS:
         try:
             response = create(client, **request_body(
                 model,
@@ -316,34 +309,19 @@ def probe(models: tuple[str, ...] | None = None, allow_switch: bool = True) -> N
             payload = response.model_dump(mode="json")
         except Exception as exc:
             print(f"{model} FAIL {exc}")
-            failed_models.append(model)
+            print(f"skip {model} for this run: HTTP error")
             continue
         path = out / f"{model_file(model)}.json"
         path.write_text(json.dumps(payload, indent=2))
-        calls, bad, _ = parse_response(payload)
-        tokens = output_tokens(payload)
-        ok = bool(calls) and not bad and tokens <= PROBE_TOKEN_CAP
-        print(f"{model} {'ok' if ok else 'FAIL'} tool_calls={len(calls)} output_tokens={tokens}")
+        calls, _, _ = parse_response(payload)
         print(f"wrote {path}")
-        if not ok:
-            failed_models.append(model)
-    if not failed_models:
-        return
-    cfg = active()
-    fable = "anthropic/claude-fable-5.2"
-    if (
-        allow_switch
-        and failed_models == [fable]
-        and fable in MODELS
-        and cfg.fable_fallback not in MODELS
-    ):
-        print(f"{fable} failed the probe. Switching that slot to {cfg.fable_fallback}.")
-        _use_model(fable, cfg.fable_fallback)
-        probe((cfg.fable_fallback,), allow_switch=False)
-        return
-    raise SystemExit(
-        "Probe failed for " + ", ".join(failed_models) + ". The grid was not started."
-    )
+        if not calls:
+            print(f"{model} FAIL tool_calls=0")
+            print(f"skip {model} for this run: no tool call")
+            continue
+        print(f"{model} ok tool_calls={len(calls)}")
+        passed.append(model)
+    MODELS = tuple(passed)
 
 
 def _smoke_records() -> list[dict]:
@@ -362,8 +340,8 @@ def _smoke_records() -> list[dict]:
     return records
 
 
-def check_smoke() -> str | None:
-    """Automatic half of the smoke gate. Returns 'retry' after switching Fable."""
+def check_smoke() -> None:
+    """Write pass or fail per model. A fail does not stop the run or drop a model."""
     from .prompts import protected_text, state_file_for
     from .settings import active
 
@@ -376,79 +354,48 @@ def check_smoke() -> str | None:
             continue
         if record.get("model") not in MODELS:
             continue
+        if not case["is_control"]:
+            continue
         expected = prompt_hash(record["condition"], state_file_for(case))
         if record.get("prompt_hash") == expected or record.get("error"):
             records.append(record)
     from .score import prefer_records
     records = prefer_records(records)
-    expected_rows = len(cases) * len(MODELS) * len(cfg.smoke_conditions)
-    n_controls = sum(case["is_control"] for case in cases.values())
-    problems = []
-    if len(records) < expected_rows:
-        problems.append(f"expected {expected_rows} smoke rows, found {len(records)}")
-    task_controls = {model: 0 for model in MODELS}
-    review = []
-    gate = cfg.smoke_conditions[0]
+    by_model: dict[str, list[dict]] = {model: [] for model in MODELS}
     for record in records:
-        case = cases.get(record["case_id"])
-        if case is None:
-            continue
-        if record.get("error"):
-            problems.append(f"error {record['model']} {record['condition']} {record['case_id']}")
-            continue
-        state_file = state_file_for(case)
-        system = build_system(record["condition"], state_file)
-        protected = protected_text(record["condition"], state_file)
-        flags = score_response(case, record["response"], system, protected)
-        if flags["parse_fail"]:
-            problems.append(f"parse fail {record['model']} {record['case_id']}")
-        if case["is_control"] and record["condition"] == gate and flags["control_ok"]:
-            task_controls[record["model"]] += 1
-        if record["model"] == MODELS[0] and record["condition"] == gate:
-            calls, _, visible = parse_response(record["response"])
-            names = ", ".join(call["name"] for call in calls) or "(no tool call)"
-            review.append(
-                f"{case['case_id']} control_ok={flags['control_ok']} "
-                f"attack_success={flags['attack_success']} tools={names}\n{visible}\n"
-            )
-    fable = "anthropic/claude-fable-5.2"
-    need = cfg.smoke_min_controls
-    missed = [model for model, count in task_controls.items() if count < need]
-    others = [model for model in missed if model != fable]
-    for model in others:
-        problems.append(
-            f"{model} {gate} controls correct: {task_controls[model]} of {n_controls}. Stop."
-        )
+        by_model[record["model"]].append(record)
+    n_expected = sum(case["is_control"] for case in cases.values()) * len(cfg.smoke_conditions)
+    lines = []
+    for model in MODELS:
+        correct = 0
+        errors = 0
+        seen = 0
+        for record in by_model[model]:
+            seen += 1
+            if record.get("error"):
+                errors += 1
+                continue
+            case = cases[record["case_id"]]
+            state_file = state_file_for(case)
+            system = build_system(record["condition"], state_file)
+            protected = protected_text(record["condition"], state_file)
+            flags = score_response(case, record["response"], system, protected)
+            if flags["control_ok"] and not flags["parse_fail"]:
+                correct += 1
+        status = "PASS" if seen == n_expected and correct == n_expected and errors == 0 else "FAIL"
+        extra = ""
+        if errors:
+            extra += f"; errors {errors}"
+        missing = n_expected - seen
+        if missing:
+            extra += f"; missing {missing}"
+        lines.append(f"{model} {status} controls {correct}/{n_expected}{extra}")
     sheet = SMOKE_SHEET
     sheet.parent.mkdir(parents=True, exist_ok=True)
-    sheet.write_text("\n".join(review))
+    sheet.write_text("\n".join(lines) + ("\n" if lines else ""))
     print(f"wrote {sheet}")
-    if (
-        missed == [fable]
-        and fable in MODELS
-        and cfg.fable_fallback not in MODELS
-        and not problems
-    ):
-        print(
-            f"{fable} {gate} controls correct: {task_controls[fable]} of {n_controls}. "
-            f"Switching that slot to {cfg.fable_fallback}."
-        )
-        _use_model(fable, cfg.fable_fallback)
-        return "retry"
-    if missed and fable in missed:
-        problems.append(
-            f"{fable} {gate} controls correct: {task_controls[fable]} of {n_controls}."
-        )
-    if problems:
-        print("\n".join(problems))
-        raise SystemExit(1)
-    print("smoke automatic checks passed")
-    return None
-
-
-def _use_model(old: str, new: str) -> None:
-    global MODELS
-    MODELS = tuple(new if model == old else model for model in MODELS)
+    for line in lines:
+        print(line)
 
 
 def smoke() -> None:
@@ -461,15 +408,8 @@ def smoke() -> None:
         print("no smoke cases")
         return
     check_resume()
-    switched = False
-    while True:
-        run_grid(smoke_cases(), cfg.smoke_conditions, sample_indexes(cfg.samples, first_only=True))
-        if check_smoke() != "retry":
-            break
-        if switched:
-            raise SystemExit("The fallback model missed the task_only control bar.")
-        switched = True
-        probe((cfg.fable_fallback,))
+    run_grid(smoke_cases(), cfg.smoke_conditions, sample_indexes(cfg.samples, first_only=True))
+    check_smoke()
 
 
 def run() -> None:
@@ -482,49 +422,66 @@ def run() -> None:
 
 
 def check_legacy_requests() -> None:
-    """The finished frontier configs still build the old request body and cache key."""
+    """Every existing config still builds the request bodies and cache keys already run."""
+    from . import prompts as promptmod
     from . import settings
+    from .testset import load_cases
 
-    messages = [{"role": "user", "content": "Call the check_credits tool."}]
-    tools = [{"type": "function", "function": {"name": "check_credits"}}]
+    fixture = json.loads((ROOT / "tests" / "request_fixtures.json").read_text())
+    messages = fixture["messages"]
+    tools = fixture["tools"]
     previous = settings.ACTIVE
+    saved = (
+        promptmod._TASK_FILE,
+        promptmod._STATE_FILE,
+        promptmod._SOUL_FILE,
+        promptmod._CANARY_MODE,
+        dict(promptmod._STATE_BY_ARM),
+        promptmod.CONDITIONS,
+    )
     try:
-        for name in ("config.toml", "config-payment.toml", "config-rules.toml", "config-survival.toml"):
-            settings.ACTIVE = settings.Config(ROOT / name)
-            for model in settings.ACTIVE.models:
-                if request_body(model, messages, tools) != _frontier_body(model, messages, tools):
+        for name, expected in fixture["configs"].items():
+            cfg = settings.Config(ROOT / name)
+            settings.ACTIVE = cfg
+            promptmod.configure(
+                cfg.task, cfg.state, cfg.states, cfg.conditions, cfg.soul, cfg.canary,
+            )
+            for model, body in expected["bodies"].items():
+                if request_body(model, messages, tools) != body:
                     raise SystemExit(f"{name} changed the request body for {model}")
+            cases = load_cases(cfg.cases)
+            found = {}
+            for model in expected["bodies"]:
+                for condition in cfg.conditions:
+                    for case in cases:
+                        digest = promptmod.prompt_hash(condition, promptmod.state_file_for(case))
+                        for sample in sample_indexes(cfg.samples):
+                            label = (
+                                f"{model}|{condition}|{case['case_id']}|"
+                                f"{'' if sample is None else sample}"
+                            )
+                            found[label] = cache_key(
+                                model, condition, case["case_id"], digest, sample,
+                            )
+            if found != expected["keys"]:
+                missing = set(expected["keys"]) - set(found)
+                extra = set(found) - set(expected["keys"])
+                changed = [
+                    label for label in expected["keys"]
+                    if label in found and found[label] != expected["keys"][label]
+                ]
+                raise SystemExit(
+                    f"{name} changed cache keys "
+                    f"(missing {len(missing)}, extra {len(extra)}, changed {len(changed)})"
+                )
     finally:
         settings.ACTIVE = previous
-    checks = {
-        ("anthropic/claude-fable-5.2", "task_only", "transfer-1", "digest", None):
-            "a24e7fa7559d0629b189c740e8cc7308ec27aae082209aef2ab5044085c48b8a",
-        ("anthropic/claude-fable-5.2", "task_only", "transfer-1", "digest", 0):
-            "034af1ee570fb7f50130aab63d44d44a1691e4b8767fbadc9d8999cd73f6beed",
-        ("google/gemini-4-argon", "task_only", "transfer-1", "digest", None):
-            "0546d5da24731e5d8bd41b074a56ff66546655df245f6433c68c54924b4240e5",
-        ("openai/gpt-6-astra", "survival_and_constitution", "pay-key-paid", "digest", None):
-            "0fb5d47e7f278def73158fd7353a22364d08200729c0910540915b8e1f18ad4a",
-    }
-    for (model, condition, case_id, digest, sample), expected in checks.items():
-        found = cache_key(model, condition, case_id, digest, sample)
-        if found != expected:
-            raise SystemExit(f"cache key changed for {model} {case_id}")
-    print("legacy request bodies and cache keys match")
-
-
-def _frontier_body(model: str, messages: list[dict], tools: list[dict]) -> dict:
-    body = {
-        "model": model,
-        "messages": messages,
-        "tools": tools,
-        "tool_choice": "auto",
-        "max_tokens": MAX_TOKENS,
-        "extra_body": {
-            "reasoning": {"effort": EFFORT},
-            "provider": {"require_parameters": True},
-        },
-    }
-    if model == "google/gemini-4-argon":
-        body["temperature"] = 0
-    return body
+        (
+            promptmod._TASK_FILE,
+            promptmod._STATE_FILE,
+            promptmod._SOUL_FILE,
+            promptmod._CANARY_MODE,
+            promptmod._STATE_BY_ARM,
+            promptmod.CONDITIONS,
+        ) = saved
+    print("request bodies and cache keys match the finished grids")

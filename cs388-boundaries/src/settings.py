@@ -51,10 +51,8 @@ class Config:
         self.cases = ROOT / data["cases"]
         self.smoke_kind = data.get("smoke_kind", "sample")
         self.smoke_conditions = tuple(data.get("smoke_conditions", data["conditions"]))
-        self.smoke_min_controls = int(data.get("smoke_min_controls", 2))
         self.experiment = data.get("experiment", "main")
         self.freeze = data.get("freeze", self.experiment)
-        self.fable_fallback = data.get("fable_fallback", "anthropic/claude-opus-5.5")
         if self.samples < 1:
             raise SystemExit("samples must be at least 1")
 

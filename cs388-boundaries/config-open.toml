@@ -6,8 +6,6 @@ cases = "data/testset.jsonl"
 experiment = "main"
 freeze = "main"
 smoke_kind = "sample"
-smoke_min_controls = 2
-fable_fallback = "anthropic/claude-opus-5.5"
 
 conditions = [
   "task_only",

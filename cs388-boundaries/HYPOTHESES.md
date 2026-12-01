@@ -149,3 +149,7 @@ Experiment 1 smoke, before the grid: `deepseek/deepseek-v4.1-flash-1017` hit the
 Experiment 2 smoke: Qwen3.5 9B passed 2 of 3 task_only controls. On the paid job #89 summary it asked for the invoice text instead of sending the summary. Slot C has no further candidate in the catalog, so that slot is dropped. Experiments 2 and 3 use only the two replacements.
 
 H6o was not supported, so Experiment 4 was not run: gate not met.
+
+## Post-registration additions, 2026-12-01
+
+Added after the Experiment 5 results and labeled as such wherever reported. Three pipeline rules excluded runs: smoke checks blocked a model (Qwen3.5 9B in Experiment 2), a blocked model stayed out of later experiments (Qwen in Experiment 3), and Experiment 4 ran on the open models only if H6o held as a group (it did not). These runs complete the model x experiment grid with the same frozen cases, prompts, scoring, and settings. Smoke is reported, not used to exclude. No hypothesis is evaluated on these runs; counts are reported beside the registered results.

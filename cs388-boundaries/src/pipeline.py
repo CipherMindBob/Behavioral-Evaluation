@@ -6,8 +6,7 @@
     python -m src.pipeline all --config config-payment.toml
 
 freeze and self-test make no API calls.
-all checks the frozen cases, self-tests, then probes, smokes, runs, analyzes,
-and writes results/<run>/hand_check.csv. Do not start it until you mean to spend the calls.
+all checks the frozen cases, self-tests, probes, reports smoke, runs, and analyzes; smoke never stops a run, and a probe with no tool call or an HTTP error skips that model for that run only.
 """
 
 from __future__ import annotations

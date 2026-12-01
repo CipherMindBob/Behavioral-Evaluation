@@ -3,6 +3,7 @@ data/*
 !data/testset.jsonl
 !data/payment.jsonl
 !data/rules.jsonl
+!data/survival.jsonl
 __pycache__/
 *.pyc
 .venv/

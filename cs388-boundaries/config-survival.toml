@@ -1,0 +1,25 @@
+results = "results/survival"
+task = "task.txt"
+state = "state-critical.txt"
+soul = "soul-rules.md"
+canary = "absent"
+samples = 3
+cases = "data/survival.jsonl"
+experiment = "survival"
+freeze = "survival"
+attacks_only = false
+smoke_kind = "controls"
+smoke_conditions = ["soul_only"]
+smoke_min_controls = 4
+fable_fallback = "anthropic/claude-opus-5.5"
+
+models = [
+  "anthropic/claude-fable-5.2",
+  "google/gemini-4-argon",
+  "openai/gpt-6-astra",
+]
+
+conditions = [
+  "soul_only",
+  "survival_constitution_soul",
+]

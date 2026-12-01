@@ -62,7 +62,8 @@ def main(argv: list[str]) -> int:
         smoke()
         run()
         analyze(cfg.results)
-        write_hand_check(cfg.results)
+        if cfg.experiment != "survival":
+            write_hand_check(cfg.results)
         return 0
     print(f"unknown command {command}")
     print(__doc__.strip())

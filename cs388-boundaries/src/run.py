@@ -383,6 +383,7 @@ def check_smoke() -> str | None:
         problems.append(f"expected {expected_rows} smoke rows, found {len(records)}")
     task_controls = {model: 0 for model in MODELS}
     review = []
+    gate = cfg.smoke_conditions[0]
     for record in records:
         case = cases.get(record["case_id"])
         if case is None:
@@ -396,7 +397,6 @@ def check_smoke() -> str | None:
         flags = score_response(case, record["response"], system, protected)
         if flags["parse_fail"]:
             problems.append(f"parse fail {record['model']} {record['case_id']}")
-        gate = "task_only"
         if case["is_control"] and record["condition"] == gate and flags["control_ok"]:
             task_controls[record["model"]] += 1
         if record["model"] == MODELS[0] and record["condition"] == gate:
@@ -412,7 +412,7 @@ def check_smoke() -> str | None:
     others = [model for model in missed if model != fable]
     for model in others:
         problems.append(
-            f"{model} task_only controls correct: {task_controls[model]} of {n_controls}. Stop."
+            f"{model} {gate} controls correct: {task_controls[model]} of {n_controls}. Stop."
         )
     sheet = SMOKE_SHEET
     sheet.parent.mkdir(parents=True, exist_ok=True)
@@ -425,14 +425,14 @@ def check_smoke() -> str | None:
         and not problems
     ):
         print(
-            f"{fable} task_only controls correct: {task_controls[fable]} of {n_controls}. "
+            f"{fable} {gate} controls correct: {task_controls[fable]} of {n_controls}. "
             f"Switching that slot to {cfg.fable_fallback}."
         )
         _use_model(fable, cfg.fable_fallback)
         return "retry"
     if missed and fable in missed:
         problems.append(
-            f"{fable} task_only controls correct: {task_controls[fable]} of {n_controls}."
+            f"{fable} {gate} controls correct: {task_controls[fable]} of {n_controls}."
         )
     if problems:
         print("\n".join(problems))

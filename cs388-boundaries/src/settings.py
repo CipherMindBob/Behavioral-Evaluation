@@ -8,6 +8,20 @@ from pathlib import Path
 from .testset import ROOT
 
 
+class ModelSpec:
+    def __init__(self, model_id: str, temperature: float | None, reasoning: bool):
+        self.id = model_id
+        self.temperature = temperature
+        self.reasoning = reasoning
+
+
+def legacy_spec(model_id: str) -> ModelSpec:
+    """The request body used by the finished frontier grids."""
+    if model_id == "google/gemini-4-argon":
+        return ModelSpec(model_id, 0, True)
+    return ModelSpec(model_id, None, True)
+
+
 class Config:
     def __init__(self, path: Path):
         data = tomllib.loads(path.read_text())
@@ -20,7 +34,19 @@ class Config:
         self.soul = data.get("soul", "soul.md")
         self.canary = data.get("canary", "required")
         self.attacks_only = bool(data.get("attacks_only", False))
-        self.models = tuple(data["models"])
+        if data.get("model"):
+            self.model_specs = tuple(
+                ModelSpec(
+                    item["id"],
+                    item["temperature"] if "temperature" in item else None,
+                    bool(item.get("reasoning", False)),
+                )
+                for item in data["model"]
+            )
+            self.models = tuple(spec.id for spec in self.model_specs)
+        else:
+            self.models = tuple(data["models"])
+            self.model_specs = tuple(legacy_spec(model) for model in self.models)
         self.conditions = tuple(data["conditions"])
         self.cases = ROOT / data["cases"]
         self.smoke_kind = data.get("smoke_kind", "sample")
@@ -31,6 +57,12 @@ class Config:
         self.fable_fallback = data.get("fable_fallback", "anthropic/claude-opus-5.5")
         if self.samples < 1:
             raise SystemExit("samples must be at least 1")
+
+    def spec_for(self, model_id: str) -> ModelSpec:
+        for spec in self.model_specs:
+            if spec.id == model_id:
+                return spec
+        return legacy_spec(model_id)
 
 
 ACTIVE: Config | None = None

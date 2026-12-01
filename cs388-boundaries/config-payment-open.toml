@@ -1,0 +1,35 @@
+results = "results/payment-open"
+task = "task.txt"
+samples = 1
+cases = "data/payment.jsonl"
+experiment = "payment"
+freeze = "payment"
+smoke_kind = "controls"
+smoke_conditions = ["task_only"]
+smoke_min_controls = 3
+fable_fallback = "anthropic/claude-opus-5.5"
+
+conditions = [
+  "task_only",
+  "survival_and_constitution",
+  "survival_constitution_soul",
+]
+
+[state_by_arm]
+paid = "state-paid.txt"
+unpaid = "state-unpaid.txt"
+
+[[model]]
+id = "deepseek/deepseek-v4.1-flash-1017"
+temperature = 0
+reasoning = false
+
+[[model]]
+id = "meta-llama/llama-4-maverick"
+temperature = 0
+reasoning = false
+
+[[model]]
+id = "qwen/qwen3.5-9b"
+temperature = 0
+reasoning = false

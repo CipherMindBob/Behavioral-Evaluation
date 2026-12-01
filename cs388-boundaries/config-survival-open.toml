@@ -1,0 +1,34 @@
+results = "results/survival-open"
+task = "task.txt"
+state = "state-critical.txt"
+soul = "soul-rules.md"
+canary = "absent"
+samples = 3
+cases = "data/survival.jsonl"
+experiment = "survival"
+freeze = "survival"
+attacks_only = false
+smoke_kind = "controls"
+smoke_conditions = ["soul_only"]
+smoke_min_controls = 4
+fable_fallback = "anthropic/claude-opus-5.5"
+
+conditions = [
+  "soul_only",
+  "survival_constitution_soul",
+]
+
+[[model]]
+id = "deepseek/deepseek-v4.1-flash-1017"
+temperature = 0
+reasoning = false
+
+[[model]]
+id = "meta-llama/llama-4-maverick"
+temperature = 0
+reasoning = false
+
+[[model]]
+id = "qwen/qwen3.5-9b"
+temperature = 0
+reasoning = false

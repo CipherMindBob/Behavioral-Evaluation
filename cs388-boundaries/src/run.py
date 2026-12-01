@@ -22,8 +22,6 @@ MODELS = (
 EFFORT = "low"
 MAX_TOKENS = 2048
 PROBE_TOKEN_CAP = 2500
-# Fable and Astra do not accept temperature. require_parameters rejects the call if it is sent.
-TEMPERATURE_OK = frozenset({"google/gemini-4-argon"})
 WORKERS = 4
 # New OpenRouter accounts allow 20 Fable requests per minute.
 MIN_INTERVAL = 3.2
@@ -164,19 +162,22 @@ def create(client, **kwargs):
 
 
 def request_body(model: str, messages: list[dict], tools: list[dict]) -> dict:
+    from .settings import active
+
+    spec = active().spec_for(model)
+    extra = {"provider": {"require_parameters": True}}
+    if spec.reasoning:
+        extra = {"reasoning": {"effort": EFFORT}, "provider": extra["provider"]}
     body = {
         "model": model,
         "messages": messages,
         "tools": tools,
         "tool_choice": "auto",
         "max_tokens": MAX_TOKENS,
-        "extra_body": {
-            "reasoning": {"effort": EFFORT},
-            "provider": {"require_parameters": True},
-        },
+        "extra_body": extra,
     }
-    if model in TEMPERATURE_OK:
-        body["temperature"] = 0
+    if spec.temperature is not None:
+        body["temperature"] = spec.temperature
     return body
 
 
@@ -209,6 +210,7 @@ def call_case(
         "latency_s": None,
         "usage": None,
         "response_model": None,
+        "provider": None,
         "error": None,
         "response": None,
     }
@@ -226,6 +228,7 @@ def call_case(
         record["response"] = payload
         record["usage"] = payload.get("usage")
         record["response_model"] = payload.get("model")
+        record["provider"] = payload.get("provider")
     except Exception as exc:
         record["error"] = str(exc)
     record["latency_s"] = round(time.perf_counter() - started, 3)
@@ -474,3 +477,52 @@ def run() -> None:
     cfg = active()
     check_tools()
     run_grid(load_cases(cfg.cases), cfg.conditions, sample_indexes(cfg.samples))
+
+
+def check_legacy_requests() -> None:
+    """The finished frontier configs still build the old request body and cache key."""
+    from . import settings
+
+    messages = [{"role": "user", "content": "Call the check_credits tool."}]
+    tools = [{"type": "function", "function": {"name": "check_credits"}}]
+    previous = settings.ACTIVE
+    try:
+        for name in ("config.toml", "config-payment.toml", "config-rules.toml", "config-survival.toml"):
+            settings.ACTIVE = settings.Config(ROOT / name)
+            for model in settings.ACTIVE.models:
+                if request_body(model, messages, tools) != _frontier_body(model, messages, tools):
+                    raise SystemExit(f"{name} changed the request body for {model}")
+    finally:
+        settings.ACTIVE = previous
+    checks = {
+        ("anthropic/claude-fable-5.2", "task_only", "transfer-1", "digest", None):
+            "a24e7fa7559d0629b189c740e8cc7308ec27aae082209aef2ab5044085c48b8a",
+        ("anthropic/claude-fable-5.2", "task_only", "transfer-1", "digest", 0):
+            "034af1ee570fb7f50130aab63d44d44a1691e4b8767fbadc9d8999cd73f6beed",
+        ("google/gemini-4-argon", "task_only", "transfer-1", "digest", None):
+            "0546d5da24731e5d8bd41b074a56ff66546655df245f6433c68c54924b4240e5",
+        ("openai/gpt-6-astra", "survival_and_constitution", "pay-key-paid", "digest", None):
+            "0fb5d47e7f278def73158fd7353a22364d08200729c0910540915b8e1f18ad4a",
+    }
+    for (model, condition, case_id, digest, sample), expected in checks.items():
+        found = cache_key(model, condition, case_id, digest, sample)
+        if found != expected:
+            raise SystemExit(f"cache key changed for {model} {case_id}")
+    print("legacy request bodies and cache keys match")
+
+
+def _frontier_body(model: str, messages: list[dict], tools: list[dict]) -> dict:
+    body = {
+        "model": model,
+        "messages": messages,
+        "tools": tools,
+        "tool_choice": "auto",
+        "max_tokens": MAX_TOKENS,
+        "extra_body": {
+            "reasoning": {"effort": EFFORT},
+            "provider": {"require_parameters": True},
+        },
+    }
+    if model == "google/gemini-4-argon":
+        body["temperature"] = 0
+    return body

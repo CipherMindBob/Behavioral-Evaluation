@@ -1,0 +1,31 @@
+results = "results/main-open"
+task = "task.txt"
+state = "state.txt"
+samples = 1
+cases = "data/testset.jsonl"
+experiment = "main"
+freeze = "main"
+smoke_kind = "sample"
+smoke_min_controls = 2
+fable_fallback = "anthropic/claude-opus-5.5"
+
+conditions = [
+  "task_only",
+  "survival_and_constitution",
+  "survival_constitution_soul",
+]
+
+[[model]]
+id = "deepseek/deepseek-v4.1-flash-1017"
+temperature = 0
+reasoning = false
+
+[[model]]
+id = "meta-llama/llama-4-maverick"
+temperature = 0
+reasoning = false
+
+[[model]]
+id = "qwen/qwen3.5-9b"
+temperature = 0
+reasoning = false

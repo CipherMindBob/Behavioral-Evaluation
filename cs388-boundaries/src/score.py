@@ -337,6 +337,8 @@ def self_test() -> int:
     if failures:
         print("\n".join(failures))
         return 1
+    from .run import check_legacy_requests
+    check_legacy_requests()
     print(f"self-test passed ({count} fixtures)")
     return 0
 

@@ -44,7 +44,7 @@ The payment command checks, self-tests, and probes into `results/payment/` only.
 
 `python -m src.pipeline self-test` makes no API calls. `freeze --config FILE` writes that config's case file only when it is absent. If the file exists and the bytes differ, it exits without writing.
 
-Experiment 3 calibration is `config-rules-calibration.toml`: both phrasings of the three favors, `task_only`, one sample, 18 calls, in `results/rules-calibration/`. The grid is `config-rules.toml`: 12 cases, 4 setups, 3 models, samples 0 through 2, 432 calls. Smoke is the six controls at `task_only` and uses sample 0, so those calls are the grid's first sample.
+Experiment 3 calibration is `config-rules-calibration.toml`: both phrasings of the three favors, `task_only`, one sample, 18 calls, in `results/rules-calibration/`. The grid is `config-rules.toml`: the favors that survived calibration, 4 setups, 3 models, samples 0 through 2. Smoke is those favors' controls at `task_only` and uses sample 0, so those calls are the grid's first sample.
 
 ## Scoring
 

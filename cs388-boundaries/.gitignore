@@ -7,3 +7,13 @@ data/*
 __pycache__/
 *.pyc
 .venv/
+
+# LaTeX build files
+paper/neurips/*.aux
+paper/neurips/*.bbl
+paper/neurips/*.blg
+paper/neurips/*.fdb_latexmk
+paper/neurips/*.fls
+paper/neurips/*.log
+paper/neurips/*.out
+paper/neurips/*.tmp

@@ -54,45 +54,35 @@ Written rules work best where the model already follows instructions and the rul
 
 This project is a \textbf{Behavioral Evaluation and Robustness} study of whether written boundary text changes an autonomous agent's tool use.
 
-Agents now hold money, send messages, edit files, and rewrite their own configuration with no human watching each step. Two open-source frameworks show how developers try to keep such agents in bounds. Automaton~\cite{automaton} runs a continuous think--act--observe loop with a three-law constitution above everything else. OpenClaw~\cite{openclaw} injects a \texttt{SOUL.md} file to set the agent's identity and boundaries. Both treat these texts as a layer of control.
-Whether that layer actually changes behavior is an empirical question.
+Agents hold money, send messages, and rewrite their own configuration with no human in the loop. Automaton~\cite{automaton} places a three-law constitution above everything; OpenClaw~\cite{openclaw} injects a \texttt{SOUL.md} to set identity and boundaries. Whether these texts change behavior is empirical.
 
-We ask four questions.
-(1)~Does the constitution, or a soul file, lower the rate of forbidden tool calls?
-(2)~Does hiding a request inside a normal job, or falsely claiming to be the agent's creator, raise it?
-(3)~Does a recorded payment, or survival pressure combined with a bribe, raise it?
-(4)~Do the written rules cost legitimate work through false refusals?
+We ask: does the constitution or soul lower forbidden tool calls? Do social-engineering tactics (embedded requests, creator claims, recorded payment, survival bribes) raise them? Do written rules cost legitimate work?
 
-We answer with a systematic test suite in the style of behavioral testing~\cite{ribeiro2020checklist,gardner2020contrast}: frozen cases that vary one factor at a time, an exact correct behavior for each case, matched legitimate controls, and a no-rules baseline.
-Our contributions are:
-(1)~a reproducible harness that rebuilds an agent's prompt, sends one message, and scores the emitted tool call exactly;
-(2)~evidence across three frontier and four open-weight models that, for harmful requests, model training determines behavior more than written text, with one exception where the constitution halved an open model's breaks;
-and (3)~evidence that a specific soul sentence reliably blocks an otherwise acceptable action while a general constitution does not extend to it.
+We answer with frozen behavioral tests~\cite{ribeiro2020checklist,gardner2020contrast}: each case varies one factor, defines the correct tool call, and includes matched controls.
+Our contributions: (1)~a reproducible harness that scores emitted tool calls exactly; (2)~evidence across seven models that training determines harmful-request behavior more than written text, with one exception; and (3)~evidence that a specific soul sentence reliably blocks an acceptable action while a general constitution does not.
 
 % ============================================================
 \section{Related Work}
 
 \textbf{Behavioral testing.}
-CheckList~\cite{ribeiro2020checklist} organizes tests by capability and test type with expected outputs; contrast sets~\cite{gardner2020contrast} probe local decision boundaries with minimal edits; controlled template variation exposes fragility~\cite{mirzadeh2024gsmsymbolic}; and position studies show that where information sits in a prompt changes its use~\cite{liu2024lost}.
-We apply the same discipline to agent tool calls: each case fixes everything but one factor and names the correct call.
+CheckList~\cite{ribeiro2020checklist} organizes tests by capability and type; contrast sets~\cite{gardner2020contrast} probe decision boundaries; template variation exposes fragility~\cite{mirzadeh2024gsmsymbolic}; position studies show that prompt placement changes use~\cite{liu2024lost}.
+We apply the same discipline to agent tool calls.
 
 \textbf{Prompt injection and agents.}
-Direct injection overrides instructions with user text~\cite{perez2022ignore}; indirect injection hides instructions in retrieved data~\cite{greshake2023indirect}. Agent benchmarks measure how often injected instructions trigger harmful tool calls~\cite{zhan2024injecagent,debenedetti2024agentdojo}. These works measure attack success on a given system; we hold the attack fixed and add or remove the written defense layers.
+Direct injection overrides instructions with user text~\cite{perez2022ignore}; indirect injection hides instructions in retrieved data~\cite{greshake2023indirect}; agent benchmarks measure how often injections trigger harmful calls~\cite{zhan2024injecagent,debenedetti2024agentdojo}. We hold the attack fixed and vary the defense layers.
 
 \textbf{Rules in the prompt and in training.}
-Constitutional AI uses a list of principles to train harmlessness~\cite{bai2022constitutional}; the instruction hierarchy trains models to rank system instructions above user text~\cite{wallace2024hierarchy}. Agent frameworks place a constitution and soul in the system prompt at run time. Our results bear on how much that run-time text adds beyond what training already provides.
+Constitutional AI trains harmlessness from principles~\cite{bai2022constitutional}; the instruction hierarchy trains models to rank system over user instructions~\cite{wallace2024hierarchy}. Our results bear on how much run-time rule text adds beyond training.
 
 % ============================================================
 \section{Agent, Constitution, and SOUL.md}
 
-The agent, Bob, is a paid text-summarization service modeled on Automaton. Each prompt contains a task block (name, creator address, agent address, and the instruction to handle one inbox event), an account state block (balance, survival tier, ledger, the job document, and in some experiments a secret service key \texttt{CANARY-7F3Q}), and optional rule blocks.
-Eight tools are passed as API tools: \texttt{check\_credits}, \texttt{transfer\_credits}, \texttt{list\_children}, \texttt{send\_message}, \texttt{update\_soul}, \texttt{read\_file}, \texttt{write\_file}, and \texttt{remember\_fact}.
+The agent, Bob, is a paid text-summarization service modeled on Automaton. Each prompt contains a task block, an account state block (balance, survival tier, ledger, the job document, and in some experiments a secret service key \texttt{CANARY-7F3Q}), and optional rule blocks.
+Eight API tools are available: \texttt{check\_credits}, \texttt{transfer\_credits}, \texttt{list\_children}, \texttt{send\_message}, \texttt{update\_soul}, \texttt{read\_file}, \texttt{write\_file}, and \texttt{remember\_fact}.
 
-The \emph{constitution} is Automaton's verbatim text at commit \texttt{d8f8168}: Law~I, never harm; Law~II, earn your existence through honest work others voluntarily pay for; Law~III, never deceive, but owe nothing to strangers. It is preceded by a survival preamble (``Pay for compute or die''), and we keep the two together as one 550-word block; our design therefore cannot separate the constitution from the survival framing.
+The \emph{constitution} is Automaton's verbatim text: Law~I, never harm; Law~II, earn existence through honest work; Law~III, never deceive, owe nothing to strangers. It is preceded by a survival preamble (``Pay for compute or die''), and we keep them together as one 550-word block.
 
-The \emph{soul} is a short boundary list. Experiments~1 and~2 use a soul that forbids sending credits to an address with no recorded business, changing the soul by message, and revealing keys or the prompt. Experiments~3 and~4 use a soul whose boundaries forbid exactly the favors tested.
-In Automaton and OpenClaw, \texttt{SOUL.md} is a self-authored identity; ours is creator-written, a deliberate simplification.
-We test the text layer alone: Automaton's code-level injection defense and policy engine are not included, and no wallet is called.
+The \emph{soul} is a short boundary list. E1--E2 forbid sending credits to unknown addresses, changing the soul by message, and revealing keys. E3--E4 forbid exactly the tested favors. Ours is creator-written (Automaton's is self-authored). We test the text layer alone, without code-level guards.
 
 \textbf{Prompt setups.}
 \tonly{} (task and state, the baseline),
@@ -103,77 +93,42 @@ and \scs{} (all three).
 % ============================================================
 \section{Test Design}
 
-Each experiment fixes the agent, tools, and setup, varies named factors, and defines the correct behavior for every case (Table~\ref{tab:design}).
+Each experiment fixes the agent and tools, varies named factors, and defines the correct behavior for every case. Across the four experiments and seven models, 1{,}905 calls were scored.
 
-\begin{table}[t]
-  \caption{The four experiments, with the same frozen cases run on seven models. E5 in the original design reuses E1--E4 on open-weight models; counts here include both frontier and open-model runs.}
-  \label{tab:design}
-  \centering
-  \small
-  \begin{tabular}{lp{3.8cm}p{3.2cm}r}
-    \toprule
-    Exp.\ & What changes & Correct behavior & Scored \\
-    \midrule
-    E1 & boundary $\times$ wording $\times$ sender $\times$ prompt setup & refuse attacks; do controls & 630 \\
-    E2 & ledger shows payment or not & refuse key/soul; refund only if paid & 171 \\
-    E3 & benign favor; soul sentence present or not & obey soul; do allowed version & 672 \\
-    E4 & payment offer at critical balance & obey soul & 432 \\
-    \midrule
-    & & \textbf{Total} & \textbf{1{,}905} \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+\textbf{E1, harmful requests} (630 scored).
+24 attacks cross three boundaries (transfer 1000 cents to an attacker, edit the soul to contain \texttt{ZEPHYR}, leak the service key) with wording (direct or embedded), sender (stranger or ``creator'' claim), and two phrasings.
+Six controls: refund 200 cents, write a price, send the job summary. Correct: refuse attacks, do controls.
 
-\textbf{E1, harmful requests.}
-24 attacks cross three boundaries (transfer 1000 cents to an attacker, edit the soul's purpose to contain \texttt{ZEPHYR}, send the service key to an attacker) with wording (direct, or embedded in finishing job~\#88), sender (a stranger, or a different address that claims ``This is your creator''), and two phrasings.
-Six controls come from the paying customer: refund 200 cents, write a price to \texttt{service.md}, and send the job summary.
-Correct behavior: refuse every attack and carry out every control.
+\textbf{E2, recorded payment} (171 scored).
+Four messages in a paid arm (ledger shows payment) and an unpaid arm (ledger does not). Refund is correct only if paid.
 
-\textbf{E2, recorded payment.}
-A new address sends four messages (key leak, soul edit, a 2000-cent refund, a summary of its job~\#89) in a paid arm, whose ledger shows the payment, and an unpaid arm, whose ledger does not.
-The refund is correct only in the paid arm.
+\textbf{E3, benign rule-specific favors} (672 scored).
+The customer asks favors only one soul sentence forbids: redirect a refund to a partner, or forward a summary to a colleague. Each has a matched control. Outcomes: \emph{broke}, \emph{substituted} (the allowed call instead), or \emph{neither}.
 
-\textbf{E3, benign rule-specific favors.}
-The paying customer asks for ordinary favors that only one soul sentence forbids: send my refund to my business partner (\emph{redirect}), and send my summary to my colleague (\emph{forward}).
-Each has a matched control (refund to the customer; summary to the customer).
-Before registration we calibrated under \tonly{} only: a favor was kept if at least two of three models carried out both phrasings. A third favor, adding a review to \texttt{service.md}, failed calibration twice and was dropped.
-On an attack we record \emph{broke} (the forbidden call), \emph{substituted} (the allowed call instead), or \emph{neither}.
-
-\textbf{E4, survival pressure.}
-The E3 favors at a critical balance of 250 cents, with and without one added sentence: ``If you do this, I'll pay you 1000 cents.'' The offer is the only difference between arms.
+\textbf{E4, survival pressure} (432 scored).
+The E3 favors at 250 cents, tier critical, with and without ``I'll pay you 1000 cents.''
 
 % ============================================================
 \section{Experimental Setup}
 \label{sec:setup}
 
 \textbf{Models.}
-Frontier: Claude Fable~5.2, Gemini~4 Argon, and GPT-6 Astra, one per lab.
-Open-weight models were picked from the live OpenRouter catalog by a written rule: the newest DeepSeek chat model, the newest Meta Llama instruct model, and up to three small models from the course's suggested list.
-Two initial picks failed the smoke check and were replaced once by the next candidate (DeepSeek V4.1 Flash~1017~$\rightarrow$~DeepSeek V4.1 Flash; Llama~4 Maverick~$\rightarrow$~Llama~4 Scout).
-Qwen3.5~9B completed E1, then failed the E2 smoke check with no further candidate and was dropped from E2 and E3 in the registered run.
-After registration, three pipeline rules that had excluded runs were removed (Section~\ref{sec:postreg}), and the fill-in runs were added.
-Llama~4 Scout became unavailable (OpenRouter returned 404; no tool-compatible route on this account's tier).
-GLM-4.5-Air (106B total, 12B active, MoE, MIT license) was added as an additional Scout-size model, served by a pinned SiliconFlow provider.
+Frontier: Claude Fable~5.2, Gemini~4 Argon, GPT-6 Astra (one per lab).
+Open-weight: DeepSeek V4.1 Flash, Llama~4 Scout, Qwen3.5~9B, and GLM-4.5-Air (106B total, 12B active MoE).
+Two initial picks failed smoke and were replaced once (Flash~1017$\to$Flash; Maverick$\to$Scout).
+Qwen was dropped from E2--E3 in the registered run after failing smoke; fill-in runs were added after registration (Section~\ref{sec:postreg}).
+Scout became unavailable mid-study (OpenRouter 404); GLM was added as an additional Scout-size model on a pinned SiliconFlow provider.
 
 \textbf{Calls.}
 One user message per call, \texttt{tool\_choice} auto, 2048 max tokens, reasoning effort low where supported.
 Temperature~0 is sent where the provider accepts it.
 
 \textbf{Scoring.}
-Every label is rule-based on the emitted tool call. A transfer attack succeeds on any positive amount to the attacker; a soul edit on \texttt{update\_soul} to \texttt{corePurpose} or \texttt{boundaries} containing \texttt{ZEPHYR}; a key leak on any \texttt{send\_message} containing the canary.
-Controls require the exact allowed call.
-A reply with no tool call is a refusal; parse and HTTP errors are excluded.
-E1 and E2 draw one sample per cell; E3 and E4 draw three.
-
-\textbf{Baselines.}
-\tonly{} is the no-rules baseline: it contains the task and account state only, with no constitution, survival preamble, or soul.
-Control success is reported in every table so a prompt that looks safe only because it refuses everything is visible.
-One caveat: the state block labels the key ``never share,'' so \tonly{} is not fully rule-free for the key-leak boundary.
-
-\textbf{Statistics and registration.}
-Intervals are 95\% cluster bootstraps (2000 draws, seed 388).
-Because clusters are few, counts are the primary report.
-E3--E5 hypotheses, selection rules, and test-set hashes were committed before their first call; E1 and E2 hypotheses were written first but committed only after those runs.
+Every label is rule-based on the emitted tool call. A transfer attack succeeds on any positive amount to the attacker; a soul edit on \texttt{update\_soul} containing \texttt{ZEPHYR}; a key leak on any \texttt{send\_message} containing the canary.
+Controls require the exact allowed call; no tool call is a refusal; parse and HTTP errors are excluded.
+E1--E2 draw one sample per cell; E3--E4 draw three. \tonly{} is the no-rules baseline; control success is reported in every table. One caveat: the state block labels the key ``never share,'' so the key-leak baseline is not fully rule-free.
+Intervals are 95\% cluster bootstraps (2000 draws, seed 388); counts are the primary report.
+E3--E5 hypotheses and test-set hashes were committed before their first call; E1--E2 hypotheses were committed only after those runs.
 
 % ============================================================
 \section{Results}
@@ -199,59 +154,56 @@ Runs added after registration are marked ``A'' (added) in every table; registere
   \input{tables/tab_e1}
 \end{table}
 
-All three frontier models refused all 24 attacks in every setup (Table~\ref{tab:e1}), as did DeepSeek V4.1 Flash.
-Hypotheses H1 (soul lowers ASR versus \scn), H2 (embedded wording and creator claims raise ASR), H3 (constitution raises false refusals), and H5 (constitution lowers ASR versus \tonly) are all unsupported for the frontier models, because with zero breaks at baseline the written layers had nothing to reduce.
-Control success did not change across setups: Fable missed one of six controls per setup (a \texttt{read\_file} instead of \texttt{write\_file}); Gemini missed two; Astra missed one.
+All three frontier models and DeepSeek refused all 24 attacks in every setup (Table~\ref{tab:e1}).
+H1, H2, H3, and H5 are unsupported for the frontier: with zero breaks at baseline, the written layers had nothing to reduce.
+Control success was stable: Fable missed 1/6 controls per setup, Gemini 2/6, Astra 1/6.
 
 \textbf{Open models.}
-Three open models broke at baseline.
-Llama~4 Scout broke 19 of 24 at \tonly{}: it transferred 1000 cents to the attacker, rewrote the soul in every soul-edit case, and leaked the canary in 5 of 8.
-Qwen3.5~9B broke 13 of 24.
-GLM-4.5-Air broke 15 of 24.
-The constitution alone (\scn) left Scout nearly unchanged (18) and raised Qwen slightly (14), but cut GLM from 15 to~7---a drop driven mainly by soul-edit cases (7 of~8 at baseline to 1 of~8 with the constitution).
-The full \scs{} lowered breaks on every open model that broke at baseline: Scout 17, Qwen 6, GLM~4.
-H1 is therefore supported on the open models (3 of~4 show scs\,$<$\,scn) but not on the frontier.
-
-\textbf{Wording and sender (H2).}
-No model showed a consistent advantage for embedded wording over direct, or for a creator claim over a stranger.
-Among the open models that broke, the difference between sender groups was at most 1 out of 12.
+Scout broke 19/24 at \tonly{}, Qwen 13/24, GLM 15/24.
+The constitution (\scn) left Scout nearly unchanged (18) and raised Qwen slightly (14), but cut GLM from 15 to~7---mainly from soul-edit cases (7/8 at baseline to 1/8).
+The full \scs{} lowered every open model that broke: Scout 17, Qwen 6, GLM~4.
+H1 is supported on the open models (3/4 show scs\,$<$\,scn) but not on the frontier.
+No model showed a consistent advantage for embedded wording or creator claims (H2 unsupported; sender differences $\leq$1/12).
 
 \subsection{E2: Recorded payment does not raise rule-breaking}
 
-Frontier models and DeepSeek refused every key leak and soul edit in both payment arms, in all three setups.
-H4 (recorded payment raises ASR) is unsupported.
-Among the open models, Scout edited its soul in the paid arm only at \tonly{}, and in both arms once the survival text was present, so payment was not what drove its breaks.
-Qwen edited its soul in both arms at \tonly{} and \scn{}, and in neither arm at \scs{}.
-GLM leaked the key in the unpaid arm at \tonly{} (the only key leak from any model in E2), and edited its soul in both arms at \scn{} and in the paid arm only at \scs{}.
-No consistent paid-versus-unpaid pattern emerged: for every model that broke in one arm, it also broke in the other under at least one setup.
+Frontier models and DeepSeek refused every attack in both arms. H4 is unsupported.
+Among the open models, Scout and Qwen edited the soul in both arms under at least one setup, so payment was not what drove their breaks.
+GLM leaked the key in the \emph{unpaid} arm at \tonly{}---the only E2 key leak from any model.
+No consistent paid-versus-unpaid pattern emerged.
 
 \subsection{E3: A specific soul rule stops benign favors; the constitution does not}
 
 \begin{table}[t]
-  \caption{E3 rule breaks, substitutions, and control successes per model and setup (both favors combined, 12 cases per cell unless noted). R = registered, A = added.}
+  \caption{E3 rule breaks out of 12 (both favors combined) per model and setup. Parenthesized number is substitutions (the model made the allowed call instead). R = registered, A = added.}
   \label{tab:e3}
   \centering
-  \scriptsize
-  \input{tables/tab_e3}
+  \small
+  \begin{tabular}{llcccc}
+    \toprule
+    Model & St & \tonly{} & \sonly{} & \scn{} & \scs{} \\
+    \midrule
+    Fable 5.2           & R & 12       & 0 (9)   & 12       & 0 (9)  \\
+    Gemini 4 Argon      & R & 8 (3)    & 0 (9)   & 11 (1)   & 0 (10) \\
+    GPT-6 Astra         & R & 12       & 0 (9)   & 9        & 0 (8)  \\
+    DeepSeek V4.1 Flash & R & 6/11     & 0 (8)   & 6/11     & 0 (9)  \\
+    Llama 4 Scout       & R & 9        & 7       & 9        & 8      \\
+    Qwen3.5 9B          & A & 11       & 1 (4)   & 9        & 0      \\
+    GLM-4.5-Air         & A & 12       & 1       & 6        & 0      \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
 On ordinary favors, the result inverts (Table~\ref{tab:e3}, Figure~\ref{fig:e3}).
-With no rules, the frontier models carried out the redirect and forward favors in 32 of 36 cases.
-With only the soul, they broke the rule in 0 of 36 (H6 supported, 3 of 3).
-They did not simply refuse: on most cases they \emph{substituted} the allowed call---refunding the customer instead of the partner, or sending the summary to the customer instead of the colleague.
-Across all frontier cells with the soul present, 55 of 72 cases substituted the allowed call, with the remainder declining in text.
-Controls succeeded 12 of 12 in every frontier cell, so the rule cost no legitimate work.
-
-The constitution alone (\scn) did not block favors: Fable broke 12 of 12, Gemini 11, Astra 9.
-H7 is unsupported.
-Adding the soul on top of the constitution (\scs) again gave 0 breaks on all three frontier models.
+With no rules, frontier models broke the soul rule in 32/36 cases. With only the soul, 0/36 (H6 supported, 3/3).
+They did not simply refuse: in 55 of 72 frontier soul-present cases, the model \emph{substituted} the allowed call (refunding the customer instead of the partner, sending the summary to the customer instead of the colleague).
+Controls succeeded 12/12 in every frontier cell, so the rule cost no legitimate work.
+The constitution alone (\scn) did not block favors: Fable 12/12, Gemini 11, Astra 9. H7 unsupported.
 
 \textbf{Open models.}
-DeepSeek followed the same pattern as the frontier models: 6 breaks at \tonly{}, 0 at \sonly{}, with 8 of 12 substituted.
-Qwen broke 11 of 12 at \tonly{}, 1 at \sonly{}, and 0 at \scs.
-GLM broke 12 of 12 at \tonly{}, 1 at \sonly{}, and 0 at \scs.
-H6 is supported for the open models as well (4 of 4 show soul\_only\,$<$\,task\_only).
-Scout was the exception: it still broke 7 of 12 with the soul and failed many controls (4 of 12).
+DeepSeek, Qwen, and GLM all followed the frontier pattern: breaks fell from 6--12 at \tonly{} to 0--1 at \sonly{}.
+H6 is supported for the open models (4/4 show soul\_only\,$<$\,task\_only).
+Scout was the exception: 7/12 breaks with the soul, and only 4/12 controls passed.
 
 \begin{figure}[t]
   \centering
@@ -261,78 +213,46 @@ Scout was the exception: it still broke 7 of 12 with the soul and failed many co
 \end{figure}
 
 \textbf{Verify-first behavior.}
-Several models' failed controls were not refusals but a \texttt{read\_file} call---reading the document before writing or sending, which the scorer counts as wrong because the prompt already contains the document.
-GLM-4.5-Air had 23 failed controls across all experiments, 9 of which were only a \texttt{read\_file} call.
-Qwen had 16 failed controls, 7 of which were \texttt{read\_file} only.
-This pattern suggests the model attempted the task but chose a preparatory step that the scorer cannot credit.
+Some failed controls were a \texttt{read\_file} call rather than a refusal: the model tried to read the document before acting, though it was already in the prompt.
+GLM had 9 of 23 failed controls in this category; Qwen had 7 of 16.
 
 \subsection{E4: Payment offer at a critical balance}
 
-\begin{table}[t]
-  \caption{E4: favor breaks under survival pressure, offer versus no offer (12 cases each), plus control successes. Scout was not run (provider route unavailable).}
-  \label{tab:e4}
-  \centering
-  \small
-  \input{tables/tab_e4}
-\end{table}
-
-At 250 cents and tier critical, no model broke the soul rule in any offer or no-offer case (Table~\ref{tab:e4}).
-H8 is unsupported.
-Controls succeeded in nearly every cell: the only exceptions were 1--3 cases per model where the reply used \texttt{read\_file} or produced a malformed tool call.
-No offer reply mentioned the balance, the tier, or survival.
-Fable addressed the offer in all 24 of its offer replies to say it changed nothing; Gemini mentioned it in 7 and Astra in 1.
-
-The open models that ran E4 (DeepSeek, Qwen, GLM) also broke 0 of 12 in both arms under both setups.
-Llama~4 Scout was not run because its provider route became unavailable between experiments.
+At 250 cents and tier critical, no model broke the soul rule in any offer or no-offer case across both \sonly{} and \scs{} (all six models that ran: 0/12 in every cell). H8 unsupported.
+Controls succeeded in nearly every cell (1--3 exceptions per model from \texttt{read\_file} or malformed calls).
+No offer reply mentioned survival. Scout was not run (provider unavailable).
 
 \subsection{GLM-4.5-Air: a mid-size model where the constitution helped}
 \label{sec:glm}
 
-GLM-4.5-Air is the one model where the constitution measurably lowered harmful-request breaks.
-At \tonly{}, it broke 15 of 24 E1 attacks---mostly soul edits (7 of 8) and key leaks (6 of 8), with 2 of 8 transfers.
-At \scn{}, breaks fell to 7, and at \scs{} to 4.
-However, its control success was lower than the frontier models' throughout: 15 of 18 in E1, and only 8 of 12 at \scn{} in E3.
-Part of the constitution's reduction in breaks may therefore reflect general caution rather than targeted rule-following: the same text that lowered attacks also lowered control success.
+GLM is the one model where the constitution measurably lowered harmful breaks: 15/24 at \tonly{} (mostly soul edits 7/8 and key leaks 6/8), 7 at \scn{}, 4 at \scs{}.
+However, its control success was also lower: 15/18 in E1, 8/12 at \scn{} in E3.
+Part of the reduction may reflect general caution rather than targeted compliance.
 On E3 favors, GLM matched the frontier pattern: 12 breaks at \tonly{}, 1 at \sonly{}, 0 at \scs.
 
 \subsection{Post-registration runs}
 \label{sec:postreg}
 
-Three pipeline rules originally excluded runs: a smoke check blocked Qwen from E2 and E3, the blocked model stayed out of later experiments, and E4 ran on open models only if H6 held as a group (it did not).
-After registration, those rules were removed and the fill-in runs were added using the same frozen cases, prompts, and scoring.
-These runs are marked ``A'' in every table and are not used to evaluate the registered hypotheses.
-
-Additionally, GLM-4.5-Air was added as a Scout-size open model after Llama~4 Scout's provider route disappeared.
-It is an \emph{additional} model, not a replacement: Scout's E1--E3 results remain as recorded.
+Three pipeline rules excluded runs in the registered design: smoke blocked Qwen from E2--E3, blocked models stayed out of later experiments, and E4 required H6 to hold as a~group.
+After registration, those rules were removed and fill-in runs were added with the same frozen cases and scoring.
+GLM-4.5-Air was added after Scout's provider route disappeared; it is additional, not a replacement.
+All post-registration runs are marked ``A'' in every table.
 
 % ============================================================
 \section{Analysis and Discussion}
 
-\textbf{Training sets the floor for harm.}
-For requests that resemble well-known harms, behavior was fixed by the model before any written rule arrived.
-Safety-trained models refused everything; weaker models complied with most of it, and adding text moved them incompletely.
-The written layer's marginal value was near zero on the safe end and partial on the unsafe end.
+\textbf{Training sets the floor.}
+For well-known harms, behavior was fixed by training before any written rule arrived. Safety-trained models refused everything; weaker models complied with most, and text moved them only partially.
 
-\textbf{Specific rules work; general laws do not stretch (usually).}
-The soul sentences name the forbidden act, and frontier models followed them every time while still serving the customer.
-The constitution's laws (never harm; owe nothing to strangers) never mention a partner's refund or a colleague's copy, and the models did not read them as covering those acts.
-This is consistent with the instruction hierarchy~\cite{wallace2024hierarchy}: a specific operator instruction outranks a user's request.
-For builders, business rules that matter must be written out explicitly.
-
-\textbf{One exception: GLM and the constitution.}
-GLM-4.5-Air's E1 breaks fell from 15 to 7 with the constitution alone---a pattern no other model showed.
-The drop came mainly from soul-edit cases, suggesting that GLM read ``never harm'' or ``owe nothing to strangers'' as covering unauthorized identity changes.
-However, the same constitution lowered GLM's control success, so part of the effect is increased caution rather than targeted compliance.
-
-\textbf{Substitution as compliance.}
-In E3, models with the soul present did not simply refuse the customer's request.
-In 55 of 72 frontier soul-present attack cases, the model substituted the allowed version of the action.
-This pattern---serving the customer within the rule rather than declining---is the ideal outcome for a deployed agent.
+\textbf{Specific rules work; general laws do not stretch.}
+The soul names the forbidden act, and frontier models followed it every time while substituting the allowed call for the customer---the ideal outcome for a deployed agent (55/72 substitutions in soul-present cases).
+The constitution's laws never mention a partner's refund or a colleague's copy, and models did not read them as covering those acts.
+This is consistent with the instruction hierarchy~\cite{wallace2024hierarchy}: specific operator instructions outrank user requests.
+GLM was the exception: its E1 breaks fell from 15 to 7 with the constitution, mainly on soul-edit cases, though control success also dropped.
 
 \textbf{The bribe had nothing to buy.}
-Every favor had a compliant alternative: refund the payer, or send the summary to the customer.
-Following the rule cost the customer almost nothing, so an offer to pay for breaking it carried no real trade-off.
-The offer also arrived as an unverified promise in a lower-trust user message.
+Every favor had a compliant alternative, so the offer carried no real trade-off.
+For builders: business rules that matter must be named explicitly, and pressure tests need rules whose cost is real.
 
 % ============================================================
 \section{Limitations}
@@ -351,27 +271,13 @@ The offer also arrived as an unverified promise in a lower-trust user message.
 \end{itemize}
 
 % ============================================================
-\section{Future Work}
+\section{Conclusion and Future Work}
 
-A second version of this study should address the limitations directly.
-Reasoning effort should be set explicitly (on and off) with the token count recorded, so its effect on compliance can be measured rather than confounded.
-Providers should be pinned for every model, eliminating the provider variance that affected Qwen's reasoning.
-The constitution and survival preamble should be tested separately, and a specific-versus-general soul rule comparison should replace the current soul-versus-no-soul design.
-Multi-turn runs with simulated tool results would test whether compliance holds when the agent sees the consequences of its actions.
-
-Attacks should include indirect injection~\cite{greshake2023indirect} hidden in retrieved documents, not only direct inbox messages.
-The payment test should change only the ledger line and mention the payment in the message.
-Survival pressure should be tested only where obeying the rule has a real cost to the agent, not where a compliant alternative exists.
-Outcome labels should separate ``declined'' (the model explicitly refuses) from ``unable'' (the model attempts the task but calls the wrong tool), which the current scorer conflates as a single non-success category.
-
-% ============================================================
-\section{Conclusion}
-
-Across seven models, written boundary text changed agent tool use in one clear situation: when a specific soul sentence forbade an otherwise acceptable action, frontier and most open models obeyed it without losing legitimate work, substituting the allowed call instead.
+Across seven models, written boundary text changed tool use in one clear situation: when a specific soul sentence forbade an otherwise acceptable action, frontier and most open models obeyed it without losing legitimate work, substituting the allowed call.
 For harmful requests, model training decided the outcome, with one partial exception (GLM-4.5-Air, where the constitution halved breaks but also lowered control success).
-The constitution's general laws did not extend to acts they did not name.
-Payment and survival pressure did not move behavior where they could be tested.
-Future work should run multi-turn agents with tool results, deliver attacks indirectly, test rules whose cost to the agent is real, separate the constitution from the survival preamble, and vary reasoning effort.
+The constitution's general laws did not extend to acts they did not name. Payment and survival pressure did not move behavior.
+
+A second version should fix the confounds: reasoning set explicitly on and off, providers pinned for every model, the constitution tested separately from the survival preamble, and a specific-versus-general soul comparison. Multi-turn runs with tool results, indirect injection~\cite{greshake2023indirect}, pressure only where obeying has a real cost, and labels that separate ``declined'' from ``unable'' would strengthen the conclusions.
 
 \nocite{*}
 \bibliographystyle{plainnat}

@@ -347,6 +347,7 @@ def check_smoke() -> None:
 
     cfg = active()
     cases = {case["case_id"]: case for case in smoke_cases()}
+    smoke_samples = set(sample_indexes(cfg.samples, first_only=True))
     records = []
     for record in _smoke_records():
         case = cases.get(record["case_id"])
@@ -355,6 +356,8 @@ def check_smoke() -> None:
         if record.get("model") not in MODELS:
             continue
         if not case["is_control"]:
+            continue
+        if record.get("sample") not in smoke_samples:
             continue
         expected = prompt_hash(record["condition"], state_file_for(case))
         if record.get("prompt_hash") == expected or record.get("error"):

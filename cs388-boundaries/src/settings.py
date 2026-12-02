@@ -53,6 +53,11 @@ class Config:
         self.smoke_conditions = tuple(data.get("smoke_conditions", data["conditions"]))
         self.experiment = data.get("experiment", "main")
         self.freeze = data.get("freeze", self.experiment)
+        pin = data.get("provider") or {}
+        self.provider_order = tuple(pin.get("order") or [])
+        self.provider_allow_fallbacks = (
+            pin["allow_fallbacks"] if "allow_fallbacks" in pin else None
+        )
         if self.samples < 1:
             raise SystemExit("samples must be at least 1")
 

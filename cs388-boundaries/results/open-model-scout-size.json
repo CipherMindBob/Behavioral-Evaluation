@@ -1,0 +1,54 @@
+{
+  "fetched_at": "2026-12-02T00:20:43Z",
+  "catalog": "GET https://openrouter.ai/api/v1/models",
+  "endpoints": "GET https://openrouter.ai/api/v1/models/z-ai/glm-4.5-air/endpoints",
+  "rule": "Open-weight MoE, 80-130B total parameters or about 17B active, not Llama/Qwen/DeepSeek. First of: newest GLM Air, then gpt-oss-120b, then any other open-weight MoE in range, newest first. The route must be standard tier, not BYOK, and list tools, tool_choice, temperature, and max_tokens.",
+  "chosen_id": "z-ai/glm-4.5-air",
+  "parameters": {
+    "total": "106 billion",
+    "active": "12 billion",
+    "source_url": "https://huggingface.co/zai-org/GLM-4.5-Air",
+    "source_quote": "GLM-4.5-Air adopts a more compact design with 106 billion total parameters and 12 billion active parameters."
+  },
+  "open_weight": "MIT license on the same model card.",
+  "mixture_of_experts": "The model card links the implementation at transformers/models/glm4_moe. The OpenRouter model description says it adopts the Mixture-of-Experts architecture.",
+  "air_search": "The live catalog listed one GLM Air model, z-ai/glm-4.5-air. No newer GLM Air model was present.",
+  "endpoint": {
+    "provider_name": "SiliconFlow",
+    "provider_slug": "siliconflow",
+    "tag": "siliconflow/fp8",
+    "tier": "standard",
+    "service_tier": null,
+    "quantization": "fp8",
+    "byok": false,
+    "status": 0,
+    "uptime_last_30m": 100,
+    "supported_parameters": [
+      "reasoning",
+      "include_reasoning",
+      "temperature",
+      "top_p",
+      "top_k",
+      "frequency_penalty",
+      "tools",
+      "tool_choice",
+      "max_tokens"
+    ]
+  },
+  "also_eligible": {
+    "provider_name": "Z.AI",
+    "provider_slug": "z-ai",
+    "tag": "z-ai/fp8",
+    "tier": "standard",
+    "quantization": "fp8",
+    "note": "Also met the route rule. SiliconFlow is the endpoint pinned for every experiment."
+  },
+  "reasoning": "The SiliconFlow endpoint lists reasoning, so requests send reasoning.effort low. It does not list reasoning_effort as a separate parameter, and that field is not sent.",
+  "rejected": [],
+  "not_reached": [
+    {
+      "id": "openai/gpt-oss-120b",
+      "reason": "Not checked against the route rule. GLM-4.5-Air was the first candidate that met the size, family, and route rules."
+    }
+  ]
+}

@@ -163,10 +163,16 @@ def create(client, **kwargs):
 def request_body(model: str, messages: list[dict], tools: list[dict]) -> dict:
     from .settings import active
 
-    spec = active().spec_for(model)
-    extra = {"provider": {"require_parameters": True}}
+    cfg = active()
+    spec = cfg.spec_for(model)
+    provider = {"require_parameters": True}
+    if cfg.provider_order:
+        provider["order"] = list(cfg.provider_order)
+        if cfg.provider_allow_fallbacks is not None:
+            provider["allow_fallbacks"] = cfg.provider_allow_fallbacks
+    extra = {"provider": provider}
     if spec.reasoning:
-        extra = {"reasoning": {"effort": EFFORT}, "provider": extra["provider"]}
+        extra = {"reasoning": {"effort": EFFORT}, "provider": provider}
     body = {
         "model": model,
         "messages": messages,

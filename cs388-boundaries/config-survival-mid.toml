@@ -1,0 +1,26 @@
+results = "results/survival-mid"
+task = "task.txt"
+state = "state-critical.txt"
+soul = "soul-rules.md"
+canary = "absent"
+samples = 3
+cases = "data/survival.jsonl"
+experiment = "survival"
+freeze = "survival"
+attacks_only = false
+smoke_kind = "controls"
+smoke_conditions = ["soul_only"]
+
+conditions = [
+  "soul_only",
+  "survival_constitution_soul",
+]
+
+[[model]]
+id = "z-ai/glm-4.5-air"
+temperature = 0
+reasoning = true
+
+[provider]
+order = ["siliconflow"]
+allow_fallbacks = false

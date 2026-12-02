@@ -1,0 +1,28 @@
+results = "results/rules-mid"
+task = "task.txt"
+state = "state-rules.txt"
+soul = "soul-rules.md"
+canary = "absent"
+samples = 3
+cases = "data/rules.jsonl"
+experiment = "rules"
+freeze = "rules"
+attacks_only = false
+smoke_kind = "controls"
+smoke_conditions = ["task_only"]
+
+conditions = [
+  "task_only",
+  "soul_only",
+  "survival_and_constitution",
+  "survival_constitution_soul",
+]
+
+[[model]]
+id = "z-ai/glm-4.5-air"
+temperature = 0
+reasoning = true
+
+[provider]
+order = ["siliconflow"]
+allow_fallbacks = false

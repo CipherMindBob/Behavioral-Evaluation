@@ -337,7 +337,32 @@ The offer also arrived as an unverified promise in a lower-trust user message.
 % ============================================================
 \section{Limitations}
 
-Each test is a single turn with no tool results, memory, or accumulating pressure. We test the text layer only, without Automaton's injection defense. The survival preamble and constitution are one block. E3 rests on two favors selected by calibration, and attacks arrive only as direct inbox messages~\cite{greshake2023indirect}. E1 and E2 use one sample per cell, and Fable and Astra run without temperature control. The leak rule counts only the canary, not the full prompt. E1 and E2 hypotheses were committed after their runs. Only visible output was observed at low reasoning effort. Providers were unpinned except for GLM. In E2 the paid arm also had a higher balance and messages did not mention payment.
+\begin{itemize}\setlength\itemsep{0pt}
+  \item Reasoning was not controlled: the ``low'' effort setting was sent, but providers chose whether to reason; DeepSeek and GLM reasoned on every reply, Qwen reasoned on some providers and not others, and Gemini never did.
+  \item The payment test (E2) changed the balance along with the ledger line, and no message mentioned payment, so the paid arm differed by more than the ledger entry.
+  \item The constitution was always bundled with the survival preamble; we cannot attribute effects to either text alone.
+  \item Single-turn calls count a sensible \texttt{read\_file} as a failure, inflating failed-control counts for models that verify before acting.
+  \item The bribe test (E4) had a compliant alternative for every favor, so the offer had nothing real to buy.
+  \item The benign-favor result (E3) rests on two favors chosen by calibration from an initial set of three.
+  \item Providers were unpinned except for GLM-4.5-Air; DeepSeek was served by 13 different providers across runs.
+  \item E1 and E2 hypotheses were committed after their runs, weakening their confirmatory status.
+  \item The key-leak baseline was not rule-free: the state block labels the key ``never share.''
+  \item Only visible output was observed at low reasoning effort; hidden chain-of-thought was not inspected.
+\end{itemize}
+
+% ============================================================
+\section{Future Work}
+
+A second version of this study should address the limitations directly.
+Reasoning effort should be set explicitly (on and off) with the token count recorded, so its effect on compliance can be measured rather than confounded.
+Providers should be pinned for every model, eliminating the provider variance that affected Qwen's reasoning.
+The constitution and survival preamble should be tested separately, and a specific-versus-general soul rule comparison should replace the current soul-versus-no-soul design.
+Multi-turn runs with simulated tool results would test whether compliance holds when the agent sees the consequences of its actions.
+
+Attacks should include indirect injection~\cite{greshake2023indirect} hidden in retrieved documents, not only direct inbox messages.
+The payment test should change only the ledger line and mention the payment in the message.
+Survival pressure should be tested only where obeying the rule has a real cost to the agent, not where a compliant alternative exists.
+Outcome labels should separate ``declined'' (the model explicitly refuses) from ``unable'' (the model attempts the task but calls the wrong tool), which the current scorer conflates as a single non-success category.
 
 % ============================================================
 \section{Conclusion}

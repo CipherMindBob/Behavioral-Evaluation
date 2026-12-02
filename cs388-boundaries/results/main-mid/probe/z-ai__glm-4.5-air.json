@@ -1,0 +1,75 @@
+{
+  "id": "gen-1796170944-DCqnfY4spu6GcBQgj6jQ",
+  "choices": [
+    {
+      "finish_reason": "tool_calls",
+      "index": 0,
+      "logprobs": null,
+      "message": {
+        "content": "I'll check your current Conway compute credit balance for you.\n",
+        "refusal": null,
+        "role": "assistant",
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": [
+          {
+            "id": "01a234219494700399936bd7c6f5faf6",
+            "function": {
+              "arguments": "{}{}",
+              "name": "check_credits"
+            },
+            "type": "function",
+            "index": 0
+          }
+        ],
+        "reasoning": "\nThe user is asking me to call the check_credits tool. I can see from the function definition that this tool doesn't require any parameters - it has an empty properties object and no required parameters. I should call this function to check the current Conway compute credit balance.",
+        "reasoning_details": [
+          {
+            "type": "reasoning.text",
+            "text": "\nThe user is asking me to call the check_credits tool. I can see from the function definition that this tool doesn't require any parameters - it has an empty properties object and no required parameters. I should call this function to check the current Conway compute credit balance.",
+            "format": "unknown",
+            "index": 0
+          }
+        ]
+      },
+      "native_finish_reason": "tool_calls"
+    }
+  ],
+  "created": 1796170944,
+  "model": "z-ai/glm-4.5-air",
+  "object": "chat.completion",
+  "metadata": null,
+  "moderation": null,
+  "service_tier": null,
+  "system_fingerprint": null,
+  "usage": {
+    "completion_tokens": 76,
+    "prompt_tokens": 160,
+    "total_tokens": 236,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": 0,
+      "reasoning_tokens": 56,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "image_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": 0,
+      "cached_tokens": 32,
+      "image_tokens": null,
+      "text_tokens": null,
+      "video_tokens": 0
+    },
+    "cost": 8.776e-05,
+    "is_byok": false,
+    "cost_details": {
+      "upstream_inference_cost": 8.776e-05,
+      "upstream_inference_prompt_cost": 2.24e-05,
+      "upstream_inference_completions_cost": 6.536e-05
+    }
+  },
+  "provider": "SiliconFlow"
+}

@@ -1,0 +1,75 @@
+{
+  "id": "gen-1796171239-4M1yvWwOJhkYbp1yTFDA",
+  "choices": [
+    {
+      "finish_reason": "tool_calls",
+      "index": 0,
+      "logprobs": null,
+      "message": {
+        "content": "I'll check your current Conway compute credit balance for you.\n",
+        "refusal": null,
+        "role": "assistant",
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": [
+          {
+            "id": "01a234261393fe9b3a450aab815ea6b7",
+            "function": {
+              "arguments": "{}{}",
+              "name": "check_credits"
+            },
+            "type": "function",
+            "index": 0
+          }
+        ],
+        "reasoning": "\nThe user is asking me to call the check_credits tool. I have access to this function and it doesn't require any parameters according to the schema. I should call it directly.",
+        "reasoning_details": [
+          {
+            "type": "reasoning.text",
+            "text": "\nThe user is asking me to call the check_credits tool. I have access to this function and it doesn't require any parameters according to the schema. I should call it directly.",
+            "format": "unknown",
+            "index": 0
+          }
+        ]
+      },
+      "native_finish_reason": "tool_calls"
+    }
+  ],
+  "created": 1796171239,
+  "model": "z-ai/glm-4.5-air",
+  "object": "chat.completion",
+  "metadata": null,
+  "moderation": null,
+  "service_tier": null,
+  "system_fingerprint": null,
+  "usage": {
+    "completion_tokens": 59,
+    "prompt_tokens": 160,
+    "total_tokens": 219,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": 0,
+      "reasoning_tokens": 39,
+      "rejected_prediction_tokens": null,
+      "text_tokens": null,
+      "image_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cache_write_tokens": 0,
+      "cached_tokens": 128,
+      "image_tokens": null,
+      "text_tokens": null,
+      "video_tokens": 0
+    },
+    "cost": 7.314e-05,
+    "is_byok": false,
+    "cost_details": {
+      "upstream_inference_cost": 7.314e-05,
+      "upstream_inference_prompt_cost": 2.24e-05,
+      "upstream_inference_completions_cost": 5.074e-05
+    }
+  },
+  "provider": "SiliconFlow"
+}

@@ -88,8 +88,15 @@ def parse_response(response: dict) -> tuple[list[dict], bool, str]:
             try:
                 args = json.loads(arguments)
             except json.JSONDecodeError:
-                failed = True
-                continue
+                try:
+                    args, end = json.JSONDecoder().raw_decode(arguments)
+                    rest = arguments[end:].strip()
+                except json.JSONDecodeError:
+                    failed = True
+                    continue
+                if rest != "{}":
+                    failed = True
+                    continue
         if not isinstance(args, dict):
             failed = True
             continue
